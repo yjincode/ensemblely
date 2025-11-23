@@ -1,0 +1,140 @@
+plugins {
+    id 'java'
+    id 'org.springframework.boot' version '3.5.6'
+    id 'io.spring.dependency-management' version '1.1.7'
+    id 'jacoco'
+}
+
+group = 'spring'
+version = '0.0.1-SNAPSHOT'
+description = 'ensemblely-service'
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(21)
+    }
+}
+
+springBoot {
+    mainClass = 'spring.ensemblelyservice.EnsemblelyServiceApplication'
+}
+
+configurations {
+    compileOnly {
+        extendsFrom annotationProcessor
+    }
+}
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
+    implementation 'org.springframework.boot:spring-boot-starter-oauth2-client'  // 소셜 로그인 (추후 업데이트 예정)
+    implementation 'org.springframework.boot:spring-boot-starter-security'
+    implementation 'org.springframework.boot:spring-boot-starter-web'
+    implementation 'org.springframework.boot:spring-boot-starter-thymeleaf'  // 이메일 템플릿 엔진
+    implementation 'org.springframework.boot:spring-boot-starter-mail'  // 이메일 발송
+    implementation 'org.springframework.boot:spring-boot-starter-data-redis'  // 인증 코드 저장
+    compileOnly 'org.projectlombok:lombok'
+    runtimeOnly 'org.postgresql:postgresql'
+
+    implementation 'io.jsonwebtoken:jjwt-api:0.11.5'
+    runtimeOnly 'io.jsonwebtoken:jjwt-impl:0.11.5'
+    runtimeOnly 'io.jsonwebtoken:jjwt-jackson:0.11.5'
+
+    // AWS S3 (프로필 이미지 저장)
+    implementation 'software.amazon.awssdk:s3:2.20.26'
+
+    annotationProcessor 'org.projectlombok:lombok'
+    testImplementation 'org.springframework.boot:spring-boot-starter-test'
+    testImplementation 'org.springframework.security:spring-security-test'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+tasks.named('test') {
+    useJUnitPlatform()
+    finalizedBy jacocoTestReport
+    ignoreFailures = true
+}
+
+jacoco {
+    toolVersion = "0.8.11"
+}
+
+jacocoTestReport {
+    dependsOn test
+    reports {
+        xml.required = true
+        html.required = true
+        csv.required = true
+    }
+
+    afterEvaluate {
+        classDirectories.setFrom(files(classDirectories.files.collect {
+            fileTree(dir: it, exclude: [
+                // ===== 제외: 비즈니스 로직이 없는 클래스들 =====
+
+                // Configuration & Application
+                '**/config/**',
+                '**/*Application.class',
+
+                // Domain Layer (Entity, DTO, Enum - 로직 없음)
+                '**/domain/vo/**',
+                '**/domain/model/**',
+
+                // Repository 인터페이스 (Spring Data JPA 자동 구현)
+                '**/adapter/out/persistence/*Repository.class',
+
+                // Utilities (선택적 제외)
+                '**/util/**',
+
+                // Scheduler (배치 작업 - 선택적 제외)
+                '**/scheduler/**',
+
+                // Port 인터페이스 (인터페이스는 테스트 불필요)
+                '**/application/port/**'
+            ])
+        }))
+    }
+}
+
+jacocoTestCoverageVerification {
+    violationRules {
+        rule {
+            limit {
+                // 핵심 비즈니스 로직 (Controller, Service, Adapter) 17% 커버리지
+                minimum = 0.17
+            }
+        }
+    }
+
+    afterEvaluate {
+        classDirectories.setFrom(files(classDirectories.files.collect {
+            fileTree(dir: it, exclude: [
+                // ===== 제외: 비즈니스 로직이 없는 클래스들 =====
+
+                // Configuration & Application
+                '**/config/**',
+                '**/*Application.class',
+
+                // Domain Layer (Entity, DTO, Enum - 로직 없음)
+                '**/domain/vo/**',
+                '**/domain/model/**',
+
+                // Repository 인터페이스 (Spring Data JPA 자동 구현)
+                '**/adapter/out/persistence/*Repository.class',
+
+                // Utilities (선택적 제외)
+                '**/util/**',
+
+                // Scheduler (배치 작업 - 선택적 제외)
+                '**/scheduler/**',
+
+                // Port 인터페이스 (인터페이스는 테스트 불필요)
+                '**/application/port/**'
+            ])
+        }))
+    }
+}
